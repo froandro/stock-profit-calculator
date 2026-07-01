@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark-mode">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Калькулятор сделок — акции, цена, комиссия</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root,
+:root.light-mode {
+  color-scheme: light;
+  --bg: #f5f5f0;
+  --surface: #ffffff;
+  --border: #d9d9d0;
+  --text: #1a1a1a;
+  --text2: #6b6b60;
+  --green: #16a34a;
+  --green-bg: #f0fdf4;
+  --red: #dc2626;
+  --red-bg: #fef2f2;
+  --blue: #2563eb;
+  --blue-bg: #eff6ff;
+  --orange: #d97706;
+  --orange-bg: #fffbeb;
+  --radius: 0.5rem;
+  --font: -apple-system, 'Segoe UI', system-ui, sans-serif;
+  --mono: 'JetBrains Mono', 'Consolas', monospace;
+}
+:root.dark-mode {
+  color-scheme: dark;
+  --bg: #1a1a1e;
+  --surface: #2a2a2e;
+  --border: #3a3a3e;
+  --text: #e8e8e4;
+  --text2: #a0a098;
+  --green: #22c55e;
+  --green-bg: #052e16;
+  --red: #f87171;
+  --red-bg: #450a0a;
+  --blue: #60a5fa;
+  --blue-bg: #172554;
+  --orange: #fbbf24;
+  --orange-bg: #451a03;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light-mode) {
+    color-scheme: dark;
+    --bg: #1a1a1e;
+    --surface: #2a2a2e;
+    --border: #3a3a3e;
+    --text: #e8e8e4;
+    --text2: #a0a098;
+    --green: #22c55e;
+    --green-bg: #052e16;
+    --red: #f87171;
+    --red-bg: #450a0a;
+    --blue: #60a5fa;
+    --blue-bg: #172554;
+    --orange: #fbbf24;
+    --orange-bg: #451a03;
+  }
+}
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+  padding: 1.875rem 1rem;
+  display: flex;
+  justify-content: center;
+}
+.app {
+  width: 100%;
+  max-width: 780px;
+  accent-color: var(--blue);
+  position: relative;
+}
+h1 {
+  font-size: clamp(1.125rem, 1rem + 1vw, 1.5rem);
+  font-weight: 600;
+  margin-block-end: 0.25rem;
+  text-wrap: balance;
+  font-family: var(--mono);
+}
+.theme-toggle {
+  all: unset;
+  cursor: pointer;
+  position: fixed;
+  inset-block-start: 0.75rem;
+  inset-inline-end: 0.75rem;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+  transition: background 0.15s, border-color 0.15s;
+  color: var(--text2);
+}
+.theme-toggle:hover { border-color: var(--blue); color: var(--text); }
+.theme-toggle:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.theme-toggle svg { fill: currentColor; inline-size: 1.25rem; block-size: 1.25rem; }
+.subtitle {
+  font-size: 0.875rem;
+  color: var(--text2);
+  margin-block-end: 1.75rem;
+}
+.row {
+  display: flex;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+}
+.col { flex: 1; min-width: 220px; }
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.25rem;
+  margin-block-end: 1rem;
+}
+.card-title {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.025rem;
+  color: var(--text2);
+  margin-block-end: 1rem;
+  padding-block-end: 0.625rem;
+  border-block-end: 1px solid var(--border);
+}
+.field {
+  margin-block-end: 0.875rem;
+}
+.field:last-child { margin-block-end: 0; }
+.field label {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--text2);
+  margin-block-end: 0.3125rem;
+}
+.field .wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.field input {
+  width: 100%;
+  padding: 0.625rem 3rem 0.625rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.375rem;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  font-family: var(--mono);
+  background: #fafaf7;
+  color: var(--text);
+  outline: none;
+  transition: border-color 0.15s;
+  field-sizing: content;
+}
+.field input:focus {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px rgba(37,99,235,0.1);
+}
+.dark-mode .field input { background: #1e1e22; }
+.dark-mode .field input:focus { box-shadow: 0 0 0 3px rgba(96,165,250,0.2); }
+@media (prefers-color-scheme: dark) {
+  :root:not(.light-mode) .field input { background: #1e1e22; }
+  :root:not(.light-mode) .field input:focus { box-shadow: 0 0 0 3px rgba(96,165,250,0.2); }
+}
+.field .unit {
+  position: absolute;
+  inset-inline-end: 0.75rem;
+  color: var(--text2);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  pointer-events: none;
+}
+.step {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin-block-end: 0.75rem;
+  overflow: hidden;
+}
+.step-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.875rem 1.25rem;
+  background: #fafaf7;
+  border-block-end: 1px solid var(--border);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.dark-mode .step-header { background: #222226; }
+@media (prefers-color-scheme: dark) { :root:not(.light-mode) .step-header { background: #222226; } }
+.step-header .num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 1.625rem;
+  block-size: 1.625rem;
+  border-radius: 50%;
+  background: var(--blue);
+  color: #fff;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.step-body {
+  padding: 1rem 1.25rem;
+}
+.line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.375rem 0;
+  font-size: 0.875rem;
+  gap: 0.5rem;
+}
+.line .lbl { color: var(--text2); flex-shrink: 0; }
+.line .vals {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  flex-shrink: 0;
+}
+.line .val {
+  font-family: var(--mono);
+  font-weight: 600;
+  white-space: nowrap;
+  text-align: right;
+}
+.line .val-total {
+  font-family: var(--mono);
+  font-weight: 600;
+  white-space: nowrap;
+  text-align: right;
+  font-size: 1rem;
+  min-inline-size: 6.25rem;
+}
+.line .val-unit {
+  font-size: 0.8125rem;
+  color: var(--text2);
+  font-weight: 400;
+  font-family: var(--font);
+}
+.line.total {
+  border-block-start: 1px solid var(--border);
+  margin-block-start: 0.25rem;
+  padding-block-start: 0.625rem;
+  font-size: 0.9375rem;
+}
+.line.total .lbl { color: var(--text); font-weight: 600; }
+.line.total .val { font-size: 1.125rem; }
+.line.total .val-total { font-size: 1.25rem; }
+.line.total.green { border-block-start-color: var(--green); }
+.line.total.green .val { color: var(--green); }
+.line.total.green .val-total { color: var(--green); }
+.line.total.red { border-block-start-color: var(--red); }
+.line.total.red .val { color: var(--red); }
+.line.total.red .val-total { color: var(--red); }
+.line .hint {
+  font-size: 0.75rem;
+  color: var(--text2);
+  font-weight: 400;
+  font-family: var(--font);
+}
+.tag {
+  display: inline-block;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  padding: 0.125rem 0.5rem;
+  border-radius: 0.25rem;
+  margin-inline-start: 0.5rem;
+}
+.tag.green { background: var(--green-bg); color: var(--green); }
+.tag.red { background: var(--red-bg); color: var(--red); }
+.be-hero {
+  background: var(--surface);
+  border: 2px solid var(--orange);
+  border-radius: var(--radius);
+  padding: 1.5rem 1.75rem;
+  margin-block-end: 1.5rem;
+  text-align: center;
+  position: relative;
+}
+.be-hero::before {
+  content: '⚖';
+  position: absolute;
+  inset-block-start: -0.875rem;
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  background: var(--bg);
+  padding: 0 0.625rem;
+  font-size: 1.375rem;
+}
+.be-hero .label {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--text2);
+  text-transform: uppercase;
+  letter-spacing: 0.025rem;
+  margin-block-end: 0.125rem;
+}
+.be-hero .big {
+  font-size: clamp(1.5rem, 1rem + 2.5vw, 2.25rem);
+  font-weight: 700;
+  font-family: var(--mono);
+  color: var(--orange);
+  line-height: 1.3;
+}
+.be-hero .sub {
+  font-size: 0.875rem;
+  color: var(--text2);
+  margin-block-start: 0.125rem;
+}
+.be-hero .sub strong { color: var(--text); }
+.notice {
+  font-size: 0.8125rem;
+  color: var(--text2);
+  background: var(--orange-bg);
+  border: 1px solid var(--orange);
+  border-radius: var(--radius);
+  padding: 0.875rem 1.125rem;
+  margin-block-start: 1rem;
+  line-height: 1.6;
+}
+.notice strong { color: var(--text); }
+.btn-row { display: flex; gap: 0.5rem; justify-content: flex-end; margin-block-end: 0.75rem; }
+.btn-pdf {
+  all: unset;
+  cursor: pointer;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.375rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--text2);
+  background: var(--surface);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  transition: border-color 0.15s, color 0.15s;
+}
+.btn-pdf:hover { border-color: var(--blue); color: var(--text); }
+.btn-pdf:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.btn-pdf svg { fill: currentColor; inline-size: 1rem; block-size: 1rem; }
+.search-wrap { position: relative; }
+.search-results {
+  position: absolute; inset-block-start: 100%; inset-inline-start: 0; inset-inline-end: 0;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 0.375rem;
+  max-block-size: 12rem; overflow-y: auto; z-index: 20; display: none;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+.search-results.open { display: block; }
+.search-results button {
+  all: unset; cursor: pointer; display: block; width: 100%;
+  padding: 0.5rem 0.75rem; font-size: 0.8125rem; text-align: start;
+  border-block-end: 1px solid var(--border); transition: background 0.1s;
+}
+.search-results button:hover, .search-results button:focus { background: var(--blue-bg); }
+.search-results button:last-child { border-block-end: none; }
+.search-results .sec-code { font-family: var(--mono); font-size: 0.75rem; color: var(--text2); }
+.api-status { font-size: 0.8125rem; color: var(--text2); margin-block-start: 0.5rem; }
+.api-status.error { color: var(--red); }
+.api-status.ok { color: var(--green); }
+.api-fill-btn {
+  all: unset; cursor: pointer;
+  padding: 0.5rem 1rem; border: 1px solid var(--blue); border-radius: 0.375rem;
+  font-size: 0.8125rem; font-weight: 500; color: var(--blue);
+  display: inline-flex; align-items: center; gap: 0.375rem;
+  transition: background 0.15s;
+}
+.api-fill-btn:hover { background: var(--blue-bg); }
+.api-fill-btn:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.api-fill-btn:disabled { opacity: 0.5; cursor: default; }
+#report { display: none; }
+@media print {
+  @page { size: A4; margin: 0.3in; }
+  .step, .be-hero, .row, .theme-toggle, .btn-row, .notice, .subtitle, .card, .api-fill-btn, #api-status { display: none !important; }
+  #report { display: block !important; }
+  body { padding: 0; background: #fff; color: #000; font-size: 8.5pt; line-height: 1.3; font-family: 'Courier New', 'Consolas', monospace; }
+  .app { max-width: 100%; }
+  :root { --bg: #fff; --surface: #fff; --border: #ccc; --text: #000; --text2: #666; }
+  .rp-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 0.2rem; }
+  .rp-header h2 { font-size: 13pt; font-weight: 700; margin: 0; }
+  .rp-date { font-size: 8pt; color: #666; }
+  .rp-bond { font-size: 11pt; font-weight: 700; margin-bottom: 0.15rem; }
+  .rp-dates { font-size: 7.5pt; color: #555; margin-bottom: 0.4rem; }
+  #report h3 { font-size: 9.5pt; margin: 0.5rem 0 0.25rem; font-weight: 600; border-bottom: 1px solid #999; padding-bottom: 0.1rem; }
+  .rp-params { width: 100%; border-collapse: collapse; margin-bottom: 0.4rem; font-size: 8pt; }
+  .rp-params caption { font-weight: 600; text-align: left; padding: 0.2rem 0; font-size: 8.5pt; }
+  .rp-params td { padding: 0.1rem 0.3rem; }
+  .rp-params td:last-child { text-align: right; }
+  .rp-results { width: 100%; border-collapse: collapse; margin-bottom: 0.4rem; font-size: 8pt; }
+  .rp-results th { text-align: left; padding: 0.15rem 0.3rem; border-bottom: 1.5px solid #333; font-size: 7pt; text-transform: uppercase; letter-spacing: 0.3px; color: #555; }
+  .rp-results td { padding: 0.1rem 0.3rem; }
+  .rp-results tr + tr td { border-top: 1px solid #eee; }
+  .rp-results .r { text-align: right; }
+  .rp-results .rp-profit td { font-weight: 600; border-top: 1.5px solid #333; }
+  .rp-val { font-weight: 600; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0.01ms !important; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+<button class="theme-toggle" id="theme-toggle" aria-label="Переключить тему">
+  <svg viewBox="0 0 24 24" id="theme-icon-moon"><path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.39 5.39 0 0 1-4.4 2.26 5.4 5.4 0 0 1-5.4-5.4c0-1.73.82-3.26 2.07-4.28A9 9 0 0 0 12 3z"/></svg>
+  <svg viewBox="0 0 24 24" id="theme-icon-sun" style="display:none"><path d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+</button>
+<h1>Калькулятор сделки</h1>
+<p class="subtitle">Купил → цена выросла → продал. Сколько заработал с учётом комиссии?</p>
+
+<div class="card">
+  <div class="card-title">Поиск акции по API Мосбиржи</div>
+  <div style="display:flex; gap:0.75rem; flex-wrap:wrap; align-items:flex-end;">
+    <div class="field" style="flex:2; min-width:180px; margin:0;">
+      <label for="search-query">Название или код</label>
+      <div class="search-wrap">
+        <input type="text" id="search-query" placeholder="SBER, GAZP, Яндекс, etc" value="SBER" autocomplete="off">
+        <div class="search-results" id="search-results"></div>
+      </div>
+    </div>
+    <div class="field" style="flex:1; min-width:140px; margin:0;">
+      <label for="purchase-date">Дата покупки</label>
+      <input type="date" id="purchase-date">
+    </div>
+    <div class="field" style="flex:0; margin:0;">
+      <button class="api-fill-btn" id="api-fill-btn">Заполнить</button>
+    </div>
+  </div>
+  <div class="api-status" id="api-status"></div>
+</div>
+
+<div class="row">
+  <div class="col">
+    <div class="card">
+      <div class="card-title">Что купили</div>
+      <div class="field">
+        <label for="investment">Сумма инвестиций</label>
+        <div class="wrap">
+          <input type="number" id="investment" value="200000" min="100" step="1000" inputmode="decimal" aria-label="Сумма инвестиций">
+          <span class="unit">₽</span>
+        </div>
+      </div>
+      <div class="field">
+        <label for="buy-price">Цена покупки</label>
+        <div class="wrap">
+          <input type="number" id="buy-price" value="250" min="0" step="0.01" inputmode="decimal" aria-label="Цена покупки">
+          <span class="unit">₽</span>
+        </div>
+      </div>
+      <div class="field">
+        <label for="commission">Комиссия брокера</label>
+        <div class="wrap">
+          <input type="number" id="commission" value="0.05" min="0" step="0.01" inputmode="decimal" aria-label="Комиссия брокера">
+          <span class="unit">%</span>
+        </div>
+      </div>
+      <div class="field">
+        <label for="tax-rate">Ставка налога на прибыль</label>
+        <div class="wrap">
+          <input type="number" id="tax-rate" value="13" min="0" max="50" step="0.1" inputmode="decimal" aria-label="Ставка налога">
+          <span class="unit">%</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col">
+    <div class="card">
+      <div class="card-title">Сценарий</div>
+      <div class="field">
+        <label for="rise">Цена выросла на</label>
+        <div class="wrap">
+          <input type="number" id="rise" value="5.0" step="0.1" inputmode="decimal" aria-label="Рост цены">
+          <span class="unit">%</span>
+        </div>
+      </div>
+      <div class="field">
+        <label for="decline">Затем снижение для откупа</label>
+        <div class="wrap">
+          <input type="number" id="decline" value="3.0" min="0" step="0.1" inputmode="decimal" aria-label="Снижение для откупа">
+          <span class="unit">%</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- BREAKEVEN HERO -->
+<div class="be-hero">
+  <div class="label">При какой цене продажа будет в ноль?</div>
+  <div class="big" id="be-main-value">—</div>
+  <div class="sub">цена без комиссии</div>
+  <div class="sub" style="margin-top:8px;">Для этого цена должна <span id="be-direction">вырасти</span> на <strong id="be-needed-rise">—</strong></div>
+</div>
+
+<!-- STEP 0: Quantity -->
+<div class="step">
+  <div class="step-header">
+    <span class="num">0</span>
+    Количество
+  </div>
+  <div class="step-body">
+    <div class="line">
+      <span class="lbl">Доступно для покупки</span>
+      <span class="vals">
+        <span class="val-unit">на сумму</span>
+        <span class="val-total" id="s0-investment">—</span>
+      </span>
+    </div>
+    <div class="line total">
+      <span class="lbl">Количество</span>
+      <span class="vals">
+        <span class="val-total" id="s0-qty">—</span>
+      </span>
+    </div>
+    <div class="line">
+      <span class="lbl">Остаток средств</span>
+      <span class="vals">
+        <span class="val-unit">не потрачено</span>
+        <span class="val-total" id="s0-remainder">—</span>
+      </span>
+    </div>
+  </div>
+</div>
+
+<!-- STEP 1: Покупка -->
+<div class="step">
+  <div class="step-header">
+    <span class="num">1</span>
+    Покупка: сколько потратили
+  </div>
+  <div class="step-body">
+    <div class="line">
+      <span class="lbl">Цена покупки</span>
+      <span class="vals">
+        <span class="val" id="s1-clean">—</span>
+        <span class="val-total" id="s1-clean-total">—</span>
+      </span>
+    </div>
+    <div class="line">
+      <span class="lbl">+ Комиссия при покупке</span>
+      <span class="vals">
+        <span class="val" id="s1-comm">—</span>
+        <span class="val-total" id="s1-comm-total">—</span>
+      </span>
+    </div>
+    <div class="line total">
+      <span class="lbl">ИТОГО потратили</span>
+      <span class="vals">
+        <span class="val-unit">всего на все акции</span>
+        <span class="val-total" id="s1-total">—</span>
+      </span>
+    </div>
+  </div>
+</div>
+
+<!-- STEP 2: Продажа -->
+<div class="step">
+  <div class="step-header">
+    <span class="num">2</span>
+    Продажа: сколько получили
+  </div>
+  <div class="step-body">
+    <div class="line">
+      <span class="lbl">Новая цена <span class="hint" id="s2-rise-hint">(+5.0%)</span></span>
+      <span class="vals">
+        <span class="val" id="s2-clean">—</span>
+        <span class="val-total" id="s2-clean-total">—</span>
+      </span>
+    </div>
+    <div class="line">
+      <span class="lbl">− Комиссия при продаже</span>
+      <span class="vals">
+        <span class="val" id="s2-comm">—</span>
+        <span class="val-total" id="s2-comm-total">—</span>
+      </span>
+    </div>
+    <div class="line total">
+      <span class="lbl">ИТОГО получили</span>
+      <span class="vals">
+        <span class="val-unit">всего за все акции</span>
+        <span class="val-total" id="s2-total">—</span>
+      </span>
+    </div>
+  </div>
+</div>
+
+<!-- STEP 3: Результат -->
+<div class="step">
+  <div class="step-header">
+    <span class="num">3</span>
+    Результат сделки
+  </div>
+  <div class="step-body">
+    <div class="line">
+      <span class="lbl">Получили при продаже</span>
+      <span class="val-total" id="s3-got">—</span>
+    </div>
+    <div class="line">
+      <span class="lbl">− Потратили при покупке</span>
+      <span class="val-total" id="s3-spent">—</span>
+    </div>
+    <div class="line total green" id="s3-profit-line">
+      <span class="lbl">= ПРИБЫЛЬ ДО НАЛОГА <span class="tag green" id="s3-profit-tag">+0.00%</span></span>
+      <span class="val-total" id="s3-profit">—</span>
+    </div>
+    <div class="line" id="s3-tax-line" style="display:none;">
+      <span class="lbl">− Налог <span class="hint" id="s3-tax-label">13%</span></span>
+      <span class="val-total" id="s3-tax" style="color:var(--red);">—</span>
+    </div>
+    <div class="line total green" id="s3-net-line">
+      <span class="lbl">= ПРИБЫЛЬ ПОСЛЕ НАЛОГА</span>
+      <span class="val-total" id="s3-net-profit">—</span>
+    </div>
+  </div>
+</div>
+
+<!-- STEP 4: Откуп -->
+<div class="step">
+  <div class="step-header">
+    <span class="num">4</span>
+    Откуп после снижения
+  </div>
+  <div class="step-body">
+    <div class="line">
+      <span class="lbl">Цена откупа <span class="hint">(−<span id="s4-decline-label">3</span>% от цены продажи)</span></span>
+      <span class="vals">
+        <span class="val" id="s4-buyback-clean">—</span>
+        <span class="val-total" id="s4-buyback-clean-total">—</span>
+      </span>
+    </div>
+    <div class="line">
+      <span class="lbl">+ Комиссия при откупе</span>
+      <span class="vals">
+        <span class="val" id="s4-comm">—</span>
+        <span class="val-total" id="s4-comm-total">—</span>
+      </span>
+    </div>
+    <div class="line total">
+      <span class="lbl">ИТОГО за откуп</span>
+      <span class="vals">
+        <span class="val-unit">всего</span>
+        <span class="val-total" id="s4-total">—</span>
+      </span>
+    </div>
+    <div class="line">
+      <span class="lbl">Получили при продаже</span>
+      <span class="val-total" id="s4-sell-proceeds">—</span>
+    </div>
+    <div class="line total" id="s4-free-line">
+      <span class="lbl">Остаток свободных средств</span>
+      <span class="val-total" id="s4-free">—</span>
+    </div>
+  </div>
+</div>
+
+<div class="btn-row">
+  <button class="btn-pdf" id="btn-pdf" aria-label="Экспорт PDF">
+    <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6z"/><path d="M14 2v6h6"/><path d="M12 18v-6"/><path d="M9 15h6"/></svg>
+    PDF
+  </button>
+</div>
+
+<input type="hidden" id="stock-name" value="">
+<div id="report">
+  <div class="rp-header">
+    <h2>Отчёт о сделке</h2>
+    <span class="rp-date" id="rp-date"></span>
+  </div>
+  <div class="rp-bond" id="rp-stock-name"></div>
+  <div class="rp-dates" id="rp-dates"></div>
+
+  <table class="rp-params">
+    <caption>Параметры</caption>
+    <tr><td>Сумма инвестиций</td><td class="rp-val" id="rp-investment"></td></tr>
+    <tr><td>Цена покупки</td><td class="rp-val" id="rp-buy-price"></td></tr>
+    <tr><td>Комиссия брокера</td><td class="rp-val" id="rp-commission"></td></tr>
+    <tr><td>Ставка налога</td><td class="rp-val" id="rp-tax-rate"></td></tr>
+    <tr><td>Рост цены</td><td class="rp-val" id="rp-rise"></td></tr>
+    <tr><td>Снижение для откупа</td><td class="rp-val" id="rp-decline"></td></tr>
+  </table>
+
+  <h3>Результаты</h3>
+  <table class="rp-results">
+    <thead><tr><th>Показатель</th><th class="r">За 1 шт</th><th class="r">Всего</th></tr></thead>
+    <tbody>
+      <tr><td>Количество</td><td class="r"></td><td class="r" id="rp-qty"></td></tr>
+      <tr><td>Расходы на покупку</td><td class="r" id="rp-buy-cost"></td><td class="r" id="rp-buy-cost-total"></td></tr>
+      <tr><td>Выручка от продажи</td><td class="r" id="rp-sell-proceeds"></td><td class="r" id="rp-sell-proceeds-total"></td></tr>
+      <tr class="rp-profit"><td>Прибыль до налога</td><td class="r" id="rp-profit"></td><td class="r" id="rp-profit-total"></td></tr>
+      <tr><td>Налог</td><td class="r"></td><td class="r" id="rp-tax"></td></tr>
+      <tr class="rp-profit"><td>Прибыль после налога</td><td class="r" id="rp-net-profit"></td><td class="r" id="rp-net-profit-total"></td></tr>
+    </tbody>
+  </table>
+
+  <h3>Безубыточность</h3>
+  <table class="rp-results">
+    <tr><td>Цена безубыточности</td><td class="r" id="rp-be-clean"></td></tr>
+    <tr><td>Необходимое изменение цены</td><td class="r" id="rp-be-change"></td></tr>
+  </table>
+
+  <h3>Откуп после снижения</h3>
+  <table class="rp-results">
+    <thead><tr><th>Показатель</th><th class="r">За 1 шт</th><th class="r">Всего</th></tr></thead>
+    <tbody>
+      <tr><td>Цена откупа</td><td class="r" id="rp-bb-clean"></td><td class="r" id="rp-bb-clean-total"></td></tr>
+      <tr><td>Расходы на откуп</td><td class="r" id="rp-bb-cost"></td><td class="r" id="rp-bb-cost-total"></td></tr>
+      <tr class="rp-profit"><td>Свободных средств</td><td class="r"></td><td class="r" id="rp-bb-free"></td></tr>
+    </tbody>
+  </table>
+</div>
+
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const els = {};
+
+function p(v) {
+  if (typeof v === 'string') v = v.replace(',', '.');
+  const n = parseFloat(v);
+  return isNaN(n) ? 0 : n;
+}
+
+function setup() {
+  const ids = ['investment','buy-price','commission','tax-rate','rise','decline',
+    's0-investment','s0-qty','s0-remainder',
+    's1-clean','s1-comm','s1-total',
+    's1-clean-total','s1-comm-total',
+    's2-clean','s2-comm','s2-total','s2-rise-hint',
+    's2-clean-total','s2-comm-total',
+    's3-got','s3-spent','s3-profit','s3-profit-tag','s3-profit-line','s3-tax-label','s3-tax','s3-tax-line','s3-net-profit','s3-net-line',
+    's4-buyback-clean','s4-comm','s4-total','s4-sell-proceeds','s4-free','s4-free-line','s4-decline-label',
+    's4-buyback-clean-total','s4-comm-total',
+    'be-main-value','be-needed-rise','be-direction'];
+  ids.forEach(id => els[id] = $(id));
+}
+
+function fmt(v) {
+  if (typeof v !== 'number' || isNaN(v)) return '—';
+  return v.toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ₽';
+}
+function fmtInt(v) {
+  if (typeof v !== 'number' || isNaN(v)) return '—';
+  return v.toLocaleString('ru-RU', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+}
+
+function calc() {
+  const buyPrice = Math.max(0, p(els['buy-price'].value));
+  let comm = Math.max(0, Math.min(0.99, p(els['commission'].value) / 100));
+  const rise = p(els['rise'].value) / 100;
+  const decline = Math.max(0, Math.min(1, p(els['decline'].value) / 100));
+  const investment = Math.max(0, p(els['investment'].value));
+
+  // STEP 0: Quantity
+  const unitCost = buyPrice * (1 + comm);
+  const qty = unitCost > 0 ? Math.floor(investment / unitCost) : 0;
+  const totalSpent = qty * unitCost;
+  const remainder = investment - totalSpent;
+
+  els['s0-investment'].textContent = fmt(investment);
+  els['s0-qty'].textContent = fmtInt(qty) + ' шт × ' + fmt(unitCost) + ' = ' + fmt(totalSpent);
+  els['s0-remainder'].textContent = fmt(remainder);
+
+  // STEP 1: Purchase
+  const commBuy = buyPrice * comm;
+
+  els['s1-clean'].textContent = fmt(buyPrice);
+  els['s1-clean-total'].textContent = fmt(buyPrice * qty);
+  els['s1-comm'].textContent = '+' + fmt(commBuy);
+  els['s1-comm-total'].textContent = '+' + fmt(commBuy * qty);
+  els['s1-total'].textContent = fmt(totalSpent);
+
+  // STEP 2: Sale
+  const sellPrice = buyPrice * (1 + rise);
+  const commSell = sellPrice * comm;
+  const sellProceeds = sellPrice - commSell;
+
+  const risePct = (rise * 100);
+  els['s2-rise-hint'].textContent = (risePct >= 0 ? '+' : '') + risePct.toFixed(1) + '%';
+  els['s2-clean'].textContent = fmt(sellPrice);
+  els['s2-clean-total'].textContent = fmt(sellPrice * qty);
+  els['s2-comm'].textContent = '−' + fmt(commSell);
+  els['s2-comm-total'].textContent = '−' + fmt(commSell * qty);
+  els['s2-total'].textContent = fmt(sellProceeds * qty);
+
+  // STEP 3: Result
+  const taxRate = Math.max(0, Math.min(0.5, p(els['tax-rate'].value) / 100));
+  const profit = (sellProceeds - unitCost) * qty;
+  const profitPct = unitCost > 0 ? (sellProceeds / unitCost - 1) * 100 : 0;
+  const tax = profit > 0 ? profit * taxRate : 0;
+  const netProfit = profit - tax;
+
+  els['s3-got'].textContent = fmt(sellProceeds * qty);
+  els['s3-spent'].textContent = fmt(totalSpent);
+  els['s3-profit'].textContent = (profit >= 0 ? '+' : '') + fmt(profit);
+
+  const profitLine = els['s3-profit-line'];
+  const tag = els['s3-profit-tag'];
+  if (profit > 0) {
+    profitLine.className = 'line total green';
+    tag.className = 'tag green';
+  } else if (profit < 0) {
+    profitLine.className = 'line total red';
+    tag.className = 'tag red';
+  } else {
+    profitLine.className = 'line total';
+    tag.className = 'tag';
+  }
+  tag.textContent = (profitPct >= 0 ? '+' : '') + profitPct.toFixed(2) + '%';
+
+  if (tax > 0) {
+    els['s3-tax-line'].style.display = '';
+    els['s3-tax-label'].textContent = (taxRate * 100).toFixed(1) + '%';
+    els['s3-tax'].textContent = '−' + fmt(tax);
+    els['s3-net-profit'].textContent = '+' + fmt(netProfit);
+    const netLine = els['s3-net-line'];
+    netLine.className = 'line total' + (netProfit >= 0 ? ' green' : ' red');
+  } else {
+    els['s3-tax-line'].style.display = 'none';
+    els['s3-net-profit'].textContent = els['s3-profit'].textContent;
+    const netLine = els['s3-net-line'];
+    netLine.className = 'line total' + (profit >= 0 ? ' green' : ' red');
+  }
+
+  // BREAKEVEN: buyPrice * (1 + comm) = sellPrice * (1 - comm)
+  // sellPrice = buyPrice * (1 + comm) / (1 - comm)
+  const bePrice = buyPrice * (1 + comm) / (1 - comm);
+  const neededRise = buyPrice > 0 ? ((bePrice / buyPrice) - 1) * 100 : 0;
+
+  els['be-main-value'].textContent = fmt(bePrice);
+  els['be-needed-rise'].textContent = Math.abs(neededRise).toFixed(3) + ' %';
+  els['be-direction'].textContent = neededRise >= 0 ? 'вырасти' : 'упасть';
+
+  // STEP 4: Buyback
+  const bbPrice = sellPrice * (1 - decline);
+  const commBb = bbPrice * comm;
+  const bbCost = bbPrice + commBb;
+  const profitTotal = sellProceeds * qty;
+  const bbTotal = bbCost * qty;
+  const freeCash = profitTotal - bbTotal;
+
+  els['s4-decline-label'].textContent = (decline * 100).toFixed(1);
+  els['s4-buyback-clean'].textContent = fmt(bbPrice);
+  els['s4-buyback-clean-total'].textContent = fmt(bbPrice * qty);
+  els['s4-comm'].textContent = '+' + fmt(commBb);
+  els['s4-comm-total'].textContent = '+' + fmt(commBb * qty);
+  els['s4-total'].textContent = fmt(bbTotal);
+  els['s4-sell-proceeds'].textContent = fmt(profitTotal);
+
+  const freeEl = els['s4-free'];
+  const freeLine = els['s4-free-line'];
+  if (freeCash > 0) {
+    freeEl.textContent = '+' + fmt(freeCash);
+    freeLine.className = 'line total green';
+  } else if (freeCash < 0) {
+    freeEl.textContent = fmt(freeCash);
+    freeLine.className = 'line total red';
+  } else {
+    freeEl.textContent = fmt(freeCash);
+    freeLine.className = 'line total';
+  }
+}
+
+function initTheme() {
+  const html = document.documentElement;
+  const moon = document.getElementById('theme-icon-moon');
+  const sun = document.getElementById('theme-icon-sun');
+  const saved = localStorage.getItem('theme');
+  function setTheme(mode) {
+    if (mode === 'dark') {
+      html.className = 'dark-mode';
+      moon.style.display = 'none';
+      sun.style.display = '';
+    } else {
+      html.className = 'light-mode';
+      moon.style.display = '';
+      sun.style.display = 'none';
+    }
+  }
+  if (saved === 'light') setTheme('light');
+  else if (saved === 'dark') setTheme('dark');
+  else if (matchMedia('(prefers-color-scheme: dark)').matches) setTheme('dark');
+  else setTheme('light');
+  document.getElementById('theme-toggle').addEventListener('click', () => {
+    const next = html.classList.contains('dark-mode') ? 'light' : 'dark';
+    setTheme(next);
+    localStorage.setItem('theme', next);
+  });
+}
+
+function initApiSearch() {
+  const searchInput = document.getElementById('search-query');
+  const resultsEl = document.getElementById('search-results');
+  const dateInput = document.getElementById('purchase-date');
+  const statusEl = document.getElementById('api-status');
+  const fillBtn = document.getElementById('api-fill-btn');
+  let selectedSec = null;
+
+  dateInput.valueAsDate = new Date();
+  dateInput.max = new Date().toISOString().split('T')[0];
+
+  let timer;
+  searchInput.addEventListener('input', () => {
+    clearTimeout(timer);
+    selectedSec = null;
+    const q = searchInput.value.trim();
+    if (q.length < 2) { resultsEl.classList.remove('open'); return; }
+    timer = setTimeout(() => searchMoex(q), 300);
+  });
+  document.addEventListener('click', e => { if (!e.target.closest('.search-wrap')) resultsEl.classList.remove('open'); });
+
+  async function searchMoex(q) {
+    try {
+      const url = 'https://iss.moex.com/iss/securities.json?q=' + encodeURIComponent(q) +
+        '&iss.meta=off&iss.only=securities&securities.columns=secid,name,group,type,primary_boardid';
+      const r = await fetch(url);
+      const json = await r.json();
+      const data = (json.securities || {}).data || [];
+      const shares = data.filter(d => d[2] === 'stock_shares' || d[2] === 'stock_dr' || d[2] === 'stock_pp');
+      if (!shares.length) { resultsEl.classList.remove('open'); return; }
+      resultsEl.innerHTML = shares.map(s =>
+        '<button data-secid="' + s[0] + '" data-board="' + s[4] + '">' +
+          '<div style="font-weight:500;">' + s[1] + '</div>' +
+          '<div class="sec-code">' + s[0] + ' · ' + (s[2]==='stock_dr'?'DR':s[2]==='stock_pp'?'прив':'ао') + '</div>' +
+        '</button>'
+      ).join('');
+      resultsEl.classList.add('open');
+      resultsEl.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedSec = { secid: btn.dataset.secid, board: btn.dataset.board };
+          const name = btn.querySelector('div:first-child').textContent;
+          searchInput.value = btn.querySelector('.sec-code').textContent.replace(/\s·\s.*$/, '') + ' — ' + name;
+          document.getElementById('stock-name').value = name;
+          document.getElementById('rise').value = '';
+          resultsEl.classList.remove('open');
+        });
+      });
+    } catch (e) { statusEl.textContent = 'Ошибка поиска'; statusEl.className = 'api-status error'; }
+  }
+
+  async function fetchDate(dateStr) {
+    const secid = selectedSec.secid;
+    try {
+      const url = 'https://iss.moex.com/iss/history/engines/stock/markets/shares/securities/' +
+        secid + '.json?from=' + dateStr + '&till=' + dateStr + '&iss.meta=off';
+      const r = await fetch(url);
+      const json = await r.json();
+      const rows = ((json.history || {}).data || []);
+      return rows.length ? rows[0] : null;
+    } catch (e) { return null; }
+  }
+
+  async function fetchCurrent(secid) {
+    try {
+      const url = 'https://iss.moex.com/iss/engines/stock/markets/shares/securities/' + secid + '.json?iss.meta=off';
+      const r = await fetch(url);
+      return await r.json();
+    } catch (e) { return null; }
+  }
+
+  function n(v) { return v === null || v === undefined || v === '' ? 0 : parseFloat(v); }
+
+  // auto-select default stock so "Заполнить" works immediately
+  (function autoInit() {
+    const secid = searchInput.value.trim().split(/\s/)[0] || 'SBER';
+    selectedSec = { secid: secid, board: 'TQBR' };
+    document.getElementById('stock-name').value = secid;
+  })();
+
+  fillBtn.addEventListener('click', async () => {
+    if (!selectedSec) { statusEl.textContent = 'Сначала выберите бумагу из результатов поиска'; statusEl.className = 'api-status error'; return; }
+    if (!dateInput.value) { statusEl.textContent = 'Укажите дату покупки'; statusEl.className = 'api-status error'; return; }
+    fillBtn.disabled = true;
+    statusEl.textContent = 'Загрузка данных...';
+    statusEl.className = 'api-status';
+
+    try {
+      const [histRow, current] = await Promise.all([fetchDate(dateInput.value), fetchCurrent(selectedSec.secid)]);
+      if (!histRow && !current) { statusEl.textContent = 'Нет данных за выбранную дату'; statusEl.className = 'api-status error'; fillBtn.disabled = false; return; }
+
+      const secInfo = ((current || {}).securities || {}).data || [];
+      const mktData = ((current || {}).marketdata || {}).data || [];
+      const secInfoCols = ((current || {}).securities || {}).columns || [];
+      const mktCols = ((current || {}).marketdata || {}).columns || [];
+
+      // ponytail: hardcoded columns matching MOEX shares-history endpoint order
+      const histCols = ['BOARDID','TRADEDATE','SHORTNAME','SECID','NUMTRADES','VALUE','OPEN','LOW','HIGH','CLOSE','LEGALCLOSEPRICE','WAPRICE','VOLUME','MARKETPRICE2','MARKETPRICE3','ADMITTEDQUOTE','MP2VALTRD','MARKETPRICE3TRADESVALUE','ADMITTEDVALUE','TRADINGSESSION','CURRENCYID','TRENDCLSPR','YIELD','YIELDATWAP','DURATION','COUPONPERCENT','MATDATE','BUYBACKDATE','LASTTRADEDATE','FACEVALUE','COUPONVALUE','DIVIDENDPERCENT','IRICPICLOSE','BEICLOSE'];
+
+      function histVal(col) { const i = histCols.indexOf(col); return i >= 0 && histRow ? histRow[i] : null; }
+
+      // pick TQBR board row from marketdata (main equities mode)
+      const bidCol = mktCols.indexOf('BOARDID');
+      const mkRow = bidCol >= 0 ? (mktData.find(r => r[bidCol] === 'TQBR') || mktData[0]) : mktData[0];
+      function mktVal(col) { const i = mktCols.indexOf(col); return i >= 0 ? mkRow[i] : null; }
+
+      // Buy price: WAPRICE or CLOSE from history (already in rubles for shares)
+      const buyPrice = n(histVal('WAPRICE')) || n(histVal('CLOSE'));
+
+      // Current price: LAST or WAPRICE from marketdata (TQBR row)
+      const sellPrice = n(mktVal('LAST')) || n(mktVal('WAPRICE')) || n(mktVal('CLOSEPRICE'));
+
+      if (buyPrice > 0) {
+        document.getElementById('buy-price').value = buyPrice.toFixed(4);
+        if (sellPrice > 0) {
+          document.getElementById('rise').value = ((sellPrice / buyPrice - 1) * 100).toFixed(2);
+        }
+
+        statusEl.textContent = 'Данные загружены: покупка ' + buyPrice.toFixed(2) + ' ₽, продажа ' + (sellPrice > 0 ? sellPrice.toFixed(2) + ' ₽' : '—');
+        statusEl.className = 'api-status ok';
+        calc();
+      } else {
+        statusEl.textContent = 'Не удалось получить цену покупки';
+        statusEl.className = 'api-status error';
+      }
+    } catch (e) {
+      statusEl.textContent = 'Ошибка загрузки: ' + e.message;
+      statusEl.className = 'api-status error';
+    }
+    fillBtn.disabled = false;
+  });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  initTheme();
+  setup();
+  initApiSearch();
+  document.querySelectorAll('input').forEach(el => {
+    el.addEventListener('input', calc);
+    el.addEventListener('change', calc);
+  });
+  function r(id) { return document.getElementById(id); }
+  function populateReport() {
+    const p = id => (els[id] || {}).textContent || '—';
+    const raw = id => {
+      const v = document.getElementById(id);
+      return v ? v.value : '0';
+    };
+    r('rp-date').textContent = new Date().toLocaleDateString('ru-RU');
+    const stockName = document.getElementById('stock-name').value || document.getElementById('search-query').value || '—';
+    r('rp-stock-name').textContent = stockName;
+    const buyDate = document.getElementById('purchase-date').value;
+    const sellDate = new Date().toLocaleDateString('ru-RU');
+    r('rp-dates').textContent = (buyDate ? 'Дата покупки: ' + new Date(buyDate).toLocaleDateString('ru-RU') : '') + (buyDate ? ' | ' : '') + 'Дата продажи: ' + sellDate;
+    r('rp-investment').textContent = document.getElementById('investment').value + ' ₽';
+    r('rp-buy-price').textContent = document.getElementById('buy-price').value + ' ₽';
+    r('rp-commission').textContent = document.getElementById('commission').value + '%';
+    r('rp-tax-rate').textContent = document.getElementById('tax-rate').value + '%';
+    r('rp-rise').textContent = document.getElementById('rise').value + '%';
+    r('rp-decline').textContent = document.getElementById('decline').value + '%';
+    r('rp-qty').textContent = p('s0-qty');
+    r('rp-buy-cost').textContent = p('s1-total') + ' ₽';
+    r('rp-buy-cost-total').textContent = p('s1-total');
+    r('rp-sell-proceeds').textContent = p('s2-total');
+    r('rp-sell-proceeds-total').textContent = p('s2-total');
+    r('rp-profit').textContent = p('s3-profit');
+    r('rp-profit-total').textContent = p('s3-profit');
+    r('rp-tax').textContent = p('s3-tax');
+    r('rp-net-profit').textContent = p('s3-net-profit');
+    r('rp-net-profit-total').textContent = p('s3-net-profit');
+    r('rp-be-clean').textContent = p('be-main-value');
+    r('rp-be-change').textContent = p('be-needed-rise') + ' (' + (p('be-direction') || 'вырасти') + ')';
+    r('rp-bb-clean').textContent = p('s4-buyback-clean');
+    r('rp-bb-clean-total').textContent = p('s4-buyback-clean-total');
+    r('rp-bb-cost').textContent = p('s4-total');
+    r('rp-bb-cost-total').textContent = p('s4-total');
+    r('rp-bb-free').textContent = p('s4-free');
+  }
+  document.getElementById('btn-pdf').addEventListener('click', () => {
+    populateReport();
+    setTimeout(() => window.print(), 50);
+  });
+  calc();
+});
+</script>
+<script>if (location.hostname === 'localhost' || location.hostname === '127.0.0.1' || location.protocol === 'file:') { var s = document.createElement('script'); s.src = 'agentation.bundle.js'; document.body.appendChild(s); }</script>
+</body>
+</html>
